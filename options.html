@@ -43,7 +43,9 @@
     <input type="number" id="monthlyBurn" placeholder="2500" />
     <label for="autoLockMinutes">Auto-Lock Popup After (minutes)</label>
     <input type="number" id="autoLockMinutes" placeholder="10" />
-    <label for="pinInput">Set PBKDF2-Salted PIN (also encrypts Binance secret at rest; type CLEAR to remove)</label>
+    <label for="currentPinInput">Current PIN (required to change a PIN or replace a protected secret)</label>
+    <input type="password" id="currentPinInput" autocomplete="off" placeholder="Enter current PIN" />
+    <label for="pinInput">New PIN (type CLEAR to remove PIN protection and decrypt the saved secret)</label>
     <input type="password" id="pinInput" placeholder="Set local PIN" />
   </div>
 
@@ -57,7 +59,7 @@
     <label for="binanceKey">Binance API Key (Read-Only + IP Restricted)</label>
     <input type="text" id="binanceKey" placeholder="Paste Binance Read-Only API Key" />
     <label for="binanceSecret">Binance Secret Key</label>
-    <input type="password" id="binanceSecret" placeholder="Paste Binance Read-Only Secret" />
+    <input type="password" id="binanceSecret" placeholder="Leave blank to keep the existing secret" autocomplete="off" />
   </div>
 
   <div class="card">

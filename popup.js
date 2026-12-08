@@ -3,6 +3,8 @@ const PALETTE = ['#10b981', '#38bdf8', '#f59e0b', '#a78bfa', '#fb7185', '#64748b
 
 let sessionUnlocked = false;
 let sessionBinanceSecret = null;
+let sessionLockTimer = null;
+let sessionPinHash = null;
 let selectedRangeDays = 30;
 
 function escapeHtml(str) {
@@ -165,15 +167,23 @@ async function render() {
     'lastUnlockedAt', 'onboardingDismissed', 'authorizedHosts', 'binanceKey'
   ]);
 
+  clearTimeout(sessionLockTimer);
   if (data.pinHashObj) {
     const lockMs = (data.autoLockMinutes || 10) * 60 * 1000;
-    const expired = !data.lastUnlockedAt || (Date.now() - data.lastUnlockedAt > lockMs);
-    if (!sessionUnlocked || expired) {
+    const remaining = data.lastUnlockedAt ? lockMs - (Date.now() - data.lastUnlockedAt) : 0;
+    if (!sessionUnlocked || remaining <= 0 || sessionPinHash !== data.pinHashObj.hash) {
       sessionUnlocked = false;
+      sessionBinanceSecret = null;
+      sessionPinHash = null;
       document.getElementById('lockScreen').style.display = 'block';
       document.getElementById('mainApp').style.display = 'none';
       return;
     }
+    sessionLockTimer = setTimeout(render, Math.min(remaining, 2147483647));
+  } else {
+    sessionUnlocked = false;
+    sessionBinanceSecret = null;
+    sessionPinHash = null;
   }
   document.getElementById('lockScreen').style.display = 'none';
   document.getElementById('mainApp').style.display = 'block';
@@ -265,7 +275,7 @@ async function render() {
         const dueHtml = item.dueDate ? `<span class="pill-orange"> · Due ${escapeHtml(item.dueDate)}</span>` : '';
         const jumpHtml = item.pendingJump
           ? `<div class="row" style="margin-top:6px;padding-top:6px;border-top:1px solid #1e293b;">
-               <span class="pill-orange">⚠ Big jump: ${escapeHtml(fmt(item.pendingJump.amount, item.pendingJump.currency))}</span>
+               <span class="pill-orange">⚠ Big jump: ${escapeHtml(fmt(item.pendingJump.amount, item.pendingJump.currency, privacy))}</span>
                <div>
                  <button type="button" class="btn-warn" data-jump-accept="${escapeHtml(item.id)}">Confirm</button>
                  <button type="button" class="del-btn" data-jump-reject="${escapeHtml(item.id)}">Dismiss</button>
@@ -370,9 +380,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const { pinHashObj, encryptedBinanceSecret } = await chrome.storage.local.get(['pinHashObj', 'encryptedBinanceSecret']);
     if (pinHashObj && await verifyPbkdf2Pin(pin, pinHashObj)) {
       sessionUnlocked = true;
+      sessionPinHash = pinHashObj.hash;
+      sessionBinanceSecret = null;
+      document.getElementById('unlockPinInput').value = '';
+      document.getElementById('lockMsg').textContent = '';
       await chrome.storage.local.set({ lastUnlockedAt: Date.now() });
       if (encryptedBinanceSecret) {
-        try { sessionBinanceSecret = await decryptSecretWithPin(pin, encryptedBinanceSecret); } catch (e) {}
+        try { sessionBinanceSecret = await decryptSecretWithPin(pin, encryptedBinanceSecret); } catch {
+          await render();
+          setStatus('Binance secret could not be unlocked. Replace it in Settings.', true);
+          return;
+        }
       }
       chrome.runtime.sendMessage({ type: 'REFRESH_ALL', sessionSecret: sessionBinanceSecret }, async () => { await render(); });
       await render();

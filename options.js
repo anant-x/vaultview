@@ -41,9 +41,42 @@ async function encryptWithPassphrase(pass, text, iterations = 600000) {
   return { salt: uint8ToBase64(salt), iv: uint8ToBase64(iv), data: uint8ToBase64(cipher) };
 }
 
-async function deriveKey(password, salt) {
+async function deriveKey(password, salt, iterations = 600000) {
   const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 600000, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, baseKey, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+}
+
+async function verifyStoredPin(pin, stored) {
+  const baseKey = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: base64ToUint8(stored.salt), iterations: 150000, hash: 'SHA-256' }, baseKey, 256);
+  return uint8ToBase64(new Uint8Array(bits)) === stored.hash;
+}
+
+async function planPinUpdate(stored, pin, currentPin, newSecret) {
+  if (!pin && !newSecret) return {};
+  if (stored.pinHashObj && (!currentPin || !(await verifyStoredPin(currentPin, stored.pinHashObj)))) {
+    throw new Error('Enter your current PIN to change the PIN or update the Binance secret.');
+  }
+
+  const effectivePin = pin === 'CLEAR' ? '' : (pin || (stored.pinHashObj ? currentPin : ''));
+  let secret = newSecret || stored.binanceSecret || '';
+  if (!newSecret && stored.encryptedBinanceSecret) {
+    const encrypted = stored.encryptedBinanceSecret;
+    try {
+      const key = await deriveKey(currentPin, base64ToUint8(encrypted.salt), 150000);
+      const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64ToUint8(encrypted.iv) }, key, base64ToUint8(encrypted.data));
+      secret = new TextDecoder().decode(plain);
+    } catch {
+      throw new Error('The saved Binance secret could not be decrypted. Enter a replacement secret to continue.');
+    }
+  }
+
+  return {
+    pinHashObj: effectivePin ? await createPinHashObj(effectivePin) : null,
+    encryptedBinanceSecret: effectivePin && secret ? await encryptWithPassphrase(effectivePin, secret, 150000) : null,
+    binanceSecret: !effectivePin && secret ? secret : null,
+    lastUnlockedAt: null
+  };
 }
 
 function sanitizeBackup(raw) {
@@ -73,9 +106,8 @@ async function renderSites() {
 
 document.addEventListener('DOMContentLoaded', async () => {
   await renderSites();
-  const data = await chrome.storage.local.get(['binanceKey', 'binanceSecret', 'etherscanKey', 'badgeMode', 'monthlyBurnUSD', 'goalUSD', 'customRpcUrl', 'autoLockMinutes']);
+  const data = await chrome.storage.local.get(['binanceKey', 'etherscanKey', 'badgeMode', 'monthlyBurnUSD', 'goalUSD', 'customRpcUrl', 'autoLockMinutes']);
   document.getElementById('binanceKey').value = data.binanceKey || '';
-  document.getElementById('binanceSecret').value = typeof data.binanceSecret === 'string' ? data.binanceSecret : '';
   document.getElementById('etherscanKey').value = data.etherscanKey || '';
   document.getElementById('badgeMode').value = data.badgeMode || 'networth';
   document.getElementById('monthlyBurn').value = data.monthlyBurnUSD || 2500;
@@ -116,23 +148,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       customRpcUrl: document.getElementById('customRpcUrl').value.trim() || 'https://eth.llamarpc.com'
     };
     const pinVal = document.getElementById('pinInput').value.trim();
-    if (pinVal === 'CLEAR') {
-      update.pinHashObj = null;
-      update.encryptedBinanceSecret = null;
-      if (secretPlain) update.binanceSecret = secretPlain;
-    } else if (pinVal.length > 0) {
-      update.pinHashObj = await createPinHashObj(pinVal);
-      update.lastUnlockedAt = Date.now();
-      if (secretPlain) {
-        update.encryptedBinanceSecret = await encryptWithPassphrase(pinVal, secretPlain, 150000);
-        update.binanceSecret = null; // Remove plaintext secret at rest!
-      }
-    } else if (secretPlain) {
-      update.binanceSecret = secretPlain;
+    const currentPin = document.getElementById('currentPinInput').value.trim();
+    try {
+      const stored = await chrome.storage.local.get(['pinHashObj', 'binanceSecret', 'encryptedBinanceSecret']);
+      Object.assign(update, await planPinUpdate(stored, pinVal, currentPin, secretPlain));
+      await chrome.storage.local.set(update);
+    } catch (err) {
+      document.getElementById('saveMsg').textContent = err.message || 'Settings could not be saved.';
+      return;
     }
-
-    await chrome.storage.local.set(update);
     document.getElementById('pinInput').value = '';
+    document.getElementById('currentPinInput').value = '';
+    document.getElementById('binanceSecret').value = '';
     chrome.runtime.sendMessage({ type: 'REFRESH_ALL' });
     document.getElementById('saveMsg').textContent = 'Settings saved and live sync triggered.';
   });
