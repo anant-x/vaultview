@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>VaultView Net Worth</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      width: 400px;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #090d16;
+      color: #f8fafc;
+      padding: 14px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .header { margin-bottom: 10px; }
+    .brand { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .badge { font-size: 10px; padding: 2px 7px; border-radius: 999px; background: rgba(16,185,129,0.14); color: #34d399; border: 1px solid rgba(16,185,129,0.28); }
+    .badge-stale { background: rgba(245,158,11,0.14); color: #fbbf24; border-color: rgba(245,158,11,0.3); }
+    select, input, button { font-family: inherit; }
+    select, input {
+      background: #020617;
+      color: #f8fafc;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+    }
+    .icon-btn {
+      background: #111827;
+      color: #cbd5e1;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .icon-btn.active { background: #1e293b; color: #34d399; border-color: #10b981; }
+    .hero {
+      background: linear-gradient(135deg, #111827, #064e3b);
+      border: 1px solid #1f2937;
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+    }
+    .hero-label { font-size: 10px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.06em; }
+    .hero-val { font-size: 25px; font-weight: 700; margin: 3px 0; font-variant-numeric: tabular-nums; }
+    .hero-sub { font-size: 11px; color: #cbd5e1; display: flex; justify-content: space-between; align-items: center; }
+    .goal-bar-bg { width: 100%; height: 5px; background: rgba(255,255,255,0.1); border-radius: 999px; margin-top: 7px; overflow: hidden; }
+    .goal-bar-fill { height: 100%; background: #34d399; transition: width 0.3s; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #111827; padding: 3px; border-radius: 10px; margin-bottom: 10px; border: 1px solid #1e293b; }
+    .tab-btn { background: transparent; border: none; color: #94a3b8; font-size: 11.5px; font-weight: 600; padding: 6px; border-radius: 7px; cursor: pointer; }
+    .tab-btn.active { background: #10b981; color: #020617; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .btn { border: none; border-radius: 8px; padding: 7px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .btn-primary { background: #10b981; color: #020617; }
+    .btn-secondary { background: #111827; color: #e2e8f0; border: 1px solid #1e293b; }
+    .btn-warn { background: #f59e0b; color: #020617; padding: 3px 7px; font-size: 10px; border-radius: 6px; border: none; cursor: pointer; font-weight: 700; }
+    .list { display: flex; flex-direction: column; gap: 6px; max-height: 195px; overflow-y: auto; }
+    .group-title { font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+    .card {
+      background: #111827;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .card-title { font-size: 12.5px; font-weight: 600; }
+    .card-meta { font-size: 10.5px; color: #94a3b8; margin-top: 2px; }
+    .card-val { font-size: 12.5px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .pill-green { color: #34d399; font-size: 10px; }
+    .pill-red { color: #f87171; font-size: 10px; }
+    .pill-orange { color: #fbbf24; font-size: 10px; }
+    .manual-box { margin-top: 10px; padding-top: 9px; border-top: 1px solid #1e293b; }
+    .manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 5px; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .viz-box { background: #111827; border: 1px solid #1e293b; border-radius: 12px; padding: 10px; margin-bottom: 10px; }
+    .footer { margin-top: 9px; font-size: 10.5px; color: #94a3b8; display: flex; justify-content: space-between; align-items: center; }
+    .link-btn { background: none; border: none; color: #34d399; font-size: 10.5px; cursor: pointer; padding: 0; }
+    .del-btn { background: none; border: none; color: #f87171; font-size: 11px; cursor: pointer; margin-left: 4px; }
+    .status { font-size: 10.5px; color: #34d399; margin-top: 5px; min-height: 14px; }
+    .heatmap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+    .heat-cell { padding: 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08); }
+    .range-btn { background: #020617; color: #94a3b8; border: 1px solid #1e293b; border-radius: 6px; padding: 2px 7px; font-size: 10px; cursor: pointer; }
+    .range-btn.active { background: #10b981; color: #020617; font-weight: 700; }
+    .lock-screen { padding: 28px 14px; text-align: center; }
+    .onboard { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div id="lockScreen" class="lock-screen" style="display:none;">
+    <div style="font-size:16px;font-weight:700;margin-bottom:6px;">VaultView Locked</div>
+    <p style="font-size:12px;color:#94a3b8;margin-bottom:12px;">Enter your local PIN to unlock balances &amp; API keys.</p>
+    <div class="row" style="justify-content:center;">
+      <input type="password" id="unlockPinInput" placeholder="PIN" style="width:140px;" />
+      <button type="button" class="btn btn-primary" id="unlockBtn">Unlock</button>
+    </div>
+    <div class="status" id="lockMsg"></div>
+  </div>
+
+  <div id="mainApp">
+    <div class="row header">
+      <div class="brand">VaultView <span id="marketBadge" class="badge">Live</span></div>
+      <div class="row">
+        <button type="button" id="privacyBtn" class="icon-btn" title="Privacy Blur (Ctrl/Cmd + Shift + H)">👁</button>
+        <select id="currencySelect" aria-label="Display Mode">
+          <option value="USD">USD ($)</option>
+          <option value="HKD">HKD (HK$)</option>
+          <option value="INR">INR (₹)</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="GBP">GBP (£)</option>
+          <option value="SGD">SGD (S$)</option>
+          <option value="BTC">BTC (₿)</option>
+          <option value="ETH">ETH (Ξ)</option>
+          <option value="RUNWAY">Runway (mo)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="hero">
+      <div class="row">
+        <span class="hero-label">Net Worth</span>
+        <span class="hero-label" id="goalText">Goal: 0%</span>
+      </div>
+      <div class="hero-val" id="totalNetWorth">$0.00</div>
+      <div class="hero-sub">
+        <span id="fxInfo">1 USD = 7.84 HKD · 93.04 INR</span>
+        <span id="perf24h">24h: 0.00%</span>
+      </div>
+      <div class="goal-bar-bg"><div class="goal-bar-fill" id="goalBarFill" style="width:0%;"></div></div>
+    </div>
+
+    <div id="onboardingBox" class="onboard" style="display:none;">
+      <div class="row">
+        <strong>Quick Setup Checklist</strong>
+        <button type="button" class="link-btn" id="dismissOnboardBtn">Dismiss</button>
+      </div>
+      <div id="onboardSteps" style="margin-top:4px;color:#cbd5e1;line-height:1.5;"></div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="portfolio">Portfolio</button>
+      <button type="button" class="tab-btn" data-tab="analytics">Chart &amp; Heatmap</button>
+      <button type="button" class="tab-btn" data-tab="security">DeFi &amp; Audit</button>
+    </div>
+
+    <!-- TAB 1: PORTFOLIO -->
+    <div id="panel-portfolio" class="panel active">
+      <div class="row" style="margin-bottom:6px;font-size:10.5px;color:#94a3b8;"><span>Site Scope:</span><select id="scopeMode" style="padding:2px 6px;font-size:10.5px;"><option value="host">This host only</option><option value="wildcard">All subdomains (*.domain.com)</option></select></div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="readTabBtn">Enable &amp; Read</button>
+        <button type="button" class="btn btn-secondary" id="pickBtn">Pick Balance</button>
+        <button type="button" class="btn btn-secondary" id="refreshBtn">Renew Live</button>
+      </div>
+      <div class="list" id="accountsList"></div>
+      <div class="manual-box">
+        <div class="row">
+          <span class="hero-label">Add Asset / AMFI MF / Debt</span>
+          <div><button type="button" class="link-btn" id="exportCsvBtn">Export CSV</button> · <button type="button" class="link-btn" id="exportTaxBtn">Tax CSV</button></div>
+        </div>
+        <form id="manualForm" style="margin-top:5px;">
+          <div class="manual-grid">
+            <select id="mClass">
+              <option value="Cash">Cash / Octopus</option>
+              <option value="Banking">Bank Account</option>
+              <option value="Stocks & ETFs">Stocks / ETFs</option>
+              <option value="Mutual Fund">AMFI Mutual Fund (INR)</option>
+              <option value="Commodities">Gold / Silver / Commodity</option>
+              <option value="Property & Vehicles">Property / Vehicle</option>
+              <option value="Crypto">Crypto</option>
+              <option value="Liability">Credit Card / Loan (-)</option>
+            </select>
+            <input type="text" id="mName" placeholder="Name (e.g. Octopus)" required />
+            <input type="number" step="any" min="0" id="mAmount" placeholder="Amount / Units" required />
+            <select id="mCurr">
+              <option value="HKD">HKD</option>
+              <option value="USD">USD</option>
+              <option value="INR">INR</option>
+              <option value="SGD">SGD</option>
+              <option value="EUR">EUR</option>
+              <option value="GBP">GBP</option>
+            </select>
+          </div>
+          <div class="row" style="margin-top:5px;">
+            <input type="text" id="mExtra" placeholder="Optional: AMFI Code / Due Date / Annual %" style="flex:1;" />
+            <button type="submit" class="btn btn-primary">Add</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- TAB 2: REAL HISTORY CHART & HEATMAP -->
+    <div id="panel-analytics" class="panel">
+      <div class="viz-box">
+        <div class="row">
+          <span class="hero-label">Net Worth History</span>
+          <div class="row">
+            <button type="button" class="range-btn active" data-range="30">30D</button>
+            <button type="button" class="range-btn" data-range="90">90D</button>
+            <button type="button" class="range-btn" data-range="365">1Y</button>
+          </div>
+        </div>
+        <svg id="historyLineSvg" width="352" height="90" viewBox="0 0 352 90" style="width:100%;margin-top:6px;"></svg>
+        <div class="row" style="font-size:10.5px;color:#94a3b8;margin-top:2px;">
+          <span id="dodChange">Day-over-Day: --</span>
+          <span id="snapCountText">0 snapshots</span>
+        </div>
+      </div>
+
+      <div class="viz-box">
+        <div class="row">
+          <span class="hero-label">Allocation &amp; 24h Heatmap</span>
+          <span class="hero-label" id="allocCount">0 assets</span>
+        </div>
+        <div class="row" style="margin-top:8px; gap:12px;">
+          <svg id="donutSvg" width="100" height="100" viewBox="0 0 110 110" style="flex-shrink:0;"></svg>
+          <div id="donutLegend" style="flex:1; font-size:11px; display:flex; flex-direction:column; gap:4px;"></div>
+        </div>
+        <div class="heatmap-grid" id="heatmapGrid"></div>
+      </div>
+      <div class="viz-box">
+        <div class="hero-label">Asset-Class Breakdown</div>
+        <div id="classBreakdown" style="margin-top:6px;font-size:11px;display:flex;flex-direction:column;gap:4px;"></div>
+      </div>
+    </div>
+
+    <!-- TAB 3: DEFI & SECURITY AUDIT -->
+    <div id="panel-security" class="panel">
+      <div class="viz-box">
+        <div class="hero-label">Read-Only EVM Wallet, DeFi &amp; Approvals</div>
+        <div class="row" style="margin-top:6px;">
+          <input type="text" id="evmAddressInput" placeholder="0x... Watch Address" style="flex:1;" />
+          <button type="button" class="btn btn-primary" id="scanEvmBtn">Scan</button>
+        </div>
+        <div id="watchedList" style="margin-top:8px; font-size:11.5px; color:#cbd5e1;"></div>
+      </div>
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+
+    <div class="footer">
+      <span id="lastSyncText">Synced: --</span>
+      <button type="button" class="link-btn" id="openOptionsBtn">Settings, CSV &amp; Sites</button>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

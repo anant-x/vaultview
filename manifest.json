@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "VaultView \u2014 Universal Read-Only Net Worth & DeFi Audit",
+  "version": "4.1.0",
+  "description": "Privacy-first read-only portfolio tracker for any bank, Coinbase, stocks, AMFI mutual funds, and DeFi wallets.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "alarms",
+    "activeTab",
+    "scripting",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://api.coingecko.com/*",
+    "https://open.er-api.com/*",
+    "https://query1.finance.yahoo.com/*",
+    "https://api.mfapi.in/*",
+    "https://api.binance.com/*",
+    "https://eth.llamarpc.com/*",
+    "https://cloudflare-eth.com/*",
+    "https://api.etherscan.io/*"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "VaultView Net Worth",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "options_page": "options.html"
+}
